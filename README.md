@@ -1,4 +1,4 @@
-# Parametric Curve Simulator (CCT)
+# Parametric Curve Simulator
 
 Draw parametric curves or traced pictures in **Minecraft Bedrock** using only `/execute` commands and armor stands.
 
@@ -34,11 +34,10 @@ Draw parametric curves or traced pictures in **Minecraft Bedrock** using only `/
 - Results are approximations. More detail means longer commands and slower drawing.
 - Sharp corners need many frequencies.
 - One chain draws one closed line. Separate parts need their own chain.
-- The error shown on the page comes from a simulation and may differ slightly in game.
 
 ---
 
-# Simulator Kurva Parametrik (CCT)
+# Simulator Kurva Parametrik
 
 Menggambar kurva parametrik atau jiplakan gambar di **Minecraft Bedrock** hanya dengan command `/execute` dan armor stand.
 
@@ -72,12 +71,6 @@ Menggambar kurva parametrik atau jiplakan gambar di **Minecraft Bedrock** hanya 
 - Hasilnya pendekatan. Makin tinggi detail, makin panjang command dan makin lambat gambarnya.
 - Sudut tajam butuh banyak frekuensi.
 - Satu rantai command menggambar satu garis tertutup. Bagian terpisah butuh rantai sendiri.
-- Angka selisih di halaman berasal dari simulasi, sehingga di game bisa sedikit berbeda.
 
 ---
-
-## Credits
-
-Made by **Mr.Yanz**. Command techniques build on the knowledge of the Minecraft Bedrock command community.
-
 © 2026 Mr.Yanz
