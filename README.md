@@ -1,7 +1,6 @@
 # Parametric Curve Simulator
 
 Draw parametric curves or traced pictures in **Minecraft Bedrock** using only `/execute` commands and armor stands.
-
 **Open it here:** https://mryanz49.github.io/Simulator-Parametrik/
 
 ## Features
