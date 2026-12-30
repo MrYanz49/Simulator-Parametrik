@@ -4,8 +4,6 @@ Draw parametric curves or traced pictures in **Minecraft Bedrock** using only `/
 
 **Open it here:** https://mryanz49.github.io/Simulator-Parametrik/
 
-> The interface is in Indonesian.
-
 ## Features
 
 - **Two shape sources:** type `x(t)` and `y(t)`, or use an image / blank canvas (auto silhouette detection, manual tracing, drawing tools, multiple parts).
