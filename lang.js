@@ -44,7 +44,7 @@ b.type = 'button'; b.id = 'lang';
 b.style.cssText = 'margin-left:8px;white-space:nowrap';
 const terapkan = () => {
   document.documentElement.lang = lang;
-  b.textContent = lang === 'en' ? '🌐 Indonesia' : '🌐 English';
+  b.textContent = lang === 'en' ? '🌐ID' : '🌐EN';
   walk(document.body);
   document.title = T('Simulator Kurva Parametrik CCT');
 };
