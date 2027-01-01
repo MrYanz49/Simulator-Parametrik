@@ -702,6 +702,7 @@ function minta({perlu, key}) {
     if (d.autos && !(Array.isArray(d.autos) && d.autos.every(pts))) throw 0;
     parts = d.parts && d.parts.length ? d.parts : [d.strokes]; cur = d.cur > 0 && d.cur < parts.length ? Math.floor(d.cur) : 0; strokes = parts[cur]; autoParts = d.autos || (d.auto ? [d.auto] : []); $('part').textContent = ''; history = []; erased = strokes.length > 0; home(); source();
     if (d.set.src === 'model' && typeof d.model === 'string' && d.model.length < 500000 && window.MODEL) {$('mdm').value = d.set.mdm === 'one' ? 'one' : 'split'; $('mdn').value = +d.set.mdn || 24; window.MODEL.set(d.model)}
+    $('src').dispatchEvent(new Event('change'));
   }
   const say = t => $('sm').textContent = t;
   const saved = () => {try {return JSON.parse(localStorage.getItem(STORE)) || {}} catch (e) {return {}} };
