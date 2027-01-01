@@ -13,7 +13,8 @@ var TAIL = '';
     return t => {const u = ((t / (2 * Math.PI)) % 1 + 1) % 1 * 720, i = Math.floor(u) % 720, r = u - Math.floor(u), v = S[i][sumbu] + (S[(i + 1) % 720][sumbu] - S[i][sumbu]) * r; return sumbu ? c - v : v - c};
   }
   function parse(s) {
-    if(typeof s!=='string')return jalur(s);
+    if (typeof s !== 'string') {if (!('neg' in s)) return jalur(s); const g = parse(s.neg); return t => -g(t)}
+    if (!s.trim()) throw 'Rumus x(t) masih kosong.';
     const tok = [], re = new RegExp('\\s*(\\d+\\.?\\d*|\\.\\d+|' + NAMES.join('|') + '|[-+*/^(),])', 'iy'), src = s.trim();
     while (re.lastIndex < src.length) {const m = re.exec(src); if (!m) throw 'Ada tulisan yang tidak dikenal di rumus.'; tok.push(m[1].toLowerCase())}
     let js = '', prev = '';
@@ -38,27 +39,41 @@ var TAIL = '';
   const off = v => v ? '~' + v : '~';
   // pecah command: posisi sementara dititipkan di stand itu sendiri, lalu dibaca command block berikutnya
   let CMDS = [], LIM = 5000, SETUP = '';
+  // 3D: LIFT = fungsi (tanda) -> vektor ketinggian; ENT = selector entity bila bentuk 3D digambar langsung di sekitarnya
+  let LIFT = null, ENT = '';
+  const center = s => ENT ? s.replaceAll('facing 0 0 0', `facing entity ${ENT} feet`) : s;
   function split(segs, X, Y, Z, end) {
     if (TAIL) segs = [...segs, TAIL];
-    const head = `/execute as ${SEL} positioned `, next = `${head}as @s positioned ${off(-X)}${off(-Y)}${off(-Z)}`;
-    const here = ` positioned ${off(X)}${off(Y)}${off(Z)}`, save = `${here} rotated as @s run tp @s ~~~ ~~`, last = TAIL ? ` run ${end}` : `${here} run ${end}`;
-    const out = []; let cur = head + '0 0 0';
+    const head = `/execute as ${SEL} positioned `, next = `${head}as @s${ENT ? '' : ` positioned ${off(-X)}${off(-Y)}${off(-Z)}`}`;
+    const here = ENT ? '' : ` positioned ${off(X)}${off(Y)}${off(Z)}`, save = `${here} rotated as @s run tp @s ~~~ ~~`, last = TAIL ? ` run ${end}` : `${here} run ${end}`;
+    const out = []; let cur = head + (ENT ? `as ${ENT}` : '0 0 0');
     segs.forEach(s => {if ((cur + ' ' + s).length + Math.max(save.length, last.length) > LIM) {out.push(cur + save); cur = next} cur += ' ' + s});
     out.push(cur + last); return out;
   }
   function build(T, pl, X, Y, Z, end, big = BIG, alt = false) {
     if (!T.length) throw 'Kurvanya kosong. Cek rumusnya.';
-    const back = [], add = ([m, A, ph]) => m ? `rotated as @s rotated ~${ph} ~ positioned ^^^${A.toFixed(4)}` : `rotated ${ph} 0 positioned ^^^${A.toFixed(4)}`;
+    let back = [];
+    const add = ([m, A, ph]) => m ? `rotated as @s rotated ~${ph} ~ positioned ^^^${A.toFixed(4)}` : `rotated ${ph} 0 positioned ^^^${A.toFixed(4)}`;
     // alt: titik jauh bergantian di +big dan -big, supaya galat pantulan berurutan saling mengurangi
     let sg = -1; const flip = rot => {sg = alt ? -sg : 1; return `${rot} positioned ^^^${sg * big} facing 0 0 0 positioned ^^^${2 * big} ${rot} positioned ^^^${sg * big}`};
     const peel = () => {T.filter(t => t[0] === 0 || t[0] === 1).forEach(t => back.push(add(t))); T = T.filter(t => t[0] !== 0 && t[0] !== 1)};
     const mirror = st => {back.push(flip(st ? 'rotated as @s' : 'rotated 0 0')); T = T.map(([m, A, ph]) => [st ? 2 - m : -m, A, -ph]); peel()};
-    peel();
-    while (T.some(t => t[0] > 1)) {mirror(true); if (T.length) mirror(false)}
-    while (T.length) {mirror(false); if (T.length) mirror(true)}
-    back.reverse(); if (PL[pl][1]) back.push(flip(PL[pl][1]));
+    const chain = terms => {
+      T = terms; back = []; peel();
+      while (T.some(t => t[0] > 1)) {mirror(true); if (T.length) mirror(false)}
+      while (T.length) {mirror(false); if (T.length) mirror(true)}
+      return back.reverse()
+    };
+    let segs = chain(T);
+    if (LIFT) {   // ketinggian dulu (mendatar), ditegakkan cermin 45 derajat, baru x-z digambar di atasnya
+      const sign = segs.filter(s => s.includes(' facing ')).length % 2 ? -1 : 1;   // tiap cermin mendatar membalik tinggi
+      const up = LIFT(sign);
+      if (up.length) segs = [...chain(up), flip('rotated 0 -45'), ...(ENT ? [] : ['positioned 0 ~ ~']), ...segs];
+    }
+    back = segs; if (PL[pl][1]) back.push(flip(PL[pl][1]));
+    back = back.map(center);
     CMDS = split(back, X, Y, Z, end);
-    return `/execute as ${SEL} positioned 0 0 0 ${back.join(' ')} ${TAIL || `positioned ${off(X)}${off(Y)}${off(Z)}`} run ${end}`;
+    return `/execute as ${SEL} positioned ${ENT ? `as ${ENT}` : '0 0 0'} ${back.join(' ')} ${TAIL || `positioned ${off(X)}${off(Y)}${off(Z)}`} run ${end}`;
   }
   // simulasi teks command (float32)
   function run(cmd, s) {
@@ -117,14 +132,26 @@ var TAIL = '';
     const s = new Map(); pts.forEach(([a, b]) => {const u = Math.floor(a + .5), v = pl === 'XZ' ? -Math.floor(.5 - b) : Math.floor(b + .5); s.set(u + ',' + v, [u, v])});
     return [...s.values()];
   }
+  function buatLift(raw) {
+    return (sign, two) => (two ? raw : raw.filter(t => t[0] >= 0).map(([m, A, ph]) => [m, m ? 2 * A : A, ph])).map(([m, A, ph]) => [m, A, sign < 0 ? ph + 180 : ph]);
+  }
   function generate(o) {
-    const x = parse(o.fx), y = parse(o.fy); let far = 0;
-    for (let i = 0; i <= 1440; i++) {const t = 2 * Math.PI * o.n * i / 1440; far = Math.max(far, Math.hypot(x(t), y(t)))}
+    const x = parse(o.fx), y = parse(o.fy), hy = o.h ? parse(o.h) : null; let far = 0;
+    if (hy && o.md === 'banyak') throw 'Mode titik banyak belum mendukung ketinggian y(t). Kosongkan y, atau pakai mode 1 titik dengan banyak pemutar.';
+    for (let i = 0; i <= 1440; i++) {const t = 2 * Math.PI * o.n * i / 1440; far = Math.max(far, Math.hypot(x(t), y(t), hy ? hy(t) : 0))}
     if (!far) throw 'Kurvanya hanya satu titik.';
     if (o.far) far = o.far;
     const block = o.m.startsWith('setblock'); if (block) o = {...o, Y: o.Y + .5};   // tengah blok di sumbu Y juga
     const k = o.sz / far, X = t => x(t) * k, Y = t => y(t) * k, many = o.md === 'banyak', T = terms(t => (many ? MANY : PL)[o.pl][0](X(t), Y(t)), o.n, o.N, many ? .03 : .01);
     const pts = []; let err = 0;
+    const H = hy ? t => hy(t) * k : null;
+    // nilai nyata: tanpa entity cukup frekuensi >= 0 (sisa di X dibuang), dengan entity dipakai pasangan +-m
+    let lift = null;
+    if (H) {
+      const raw = terms(t => [0, H(t)], o.n, o.N, .01);
+      lift = buatLift(raw); lift.raw = raw;
+    }
+    LIFT = lift && (s => lift(s));
     if (many) {
       const bits = Math.log2(o.K);
       // coba beberapa jarak pantul pada sampel titik, pakai yang galatnya paling kecil
@@ -150,37 +177,38 @@ var TAIL = '';
     let best;
     for (const [big, alt] of [[BIG, false], [BIG, true], [50000, true], [20000, true], [10000, true]]) {
       const c = build(T, o.pl, o.X, o.Y, o.Z, o.m, big, alt); let e = 0;
-      for (let i = 0; i < 360; i++) {const t = o.n * i * D, P = run(c, i), q = PL[o.pl][2](P[0] - o.X - .5, P[1] - o.Y, P[2] - o.Z - .5); e = Math.max(e, Math.hypot(q[0] - X(t), q[1] - Y(t)))}
+      for (let i = 0; i < 360; i++) {const t = o.n * i * D, P = run(c, i), q = PL[o.pl][2](P[0] - o.X - .5, P[1] - o.Y, P[2] - o.Z - .5); e = Math.max(e, Math.hypot(q[0] - X(t), q[1] - Y(t), H ? P[1] - o.Y - H(t) : 0))}
       if (!best || e < best.e) best = {e, big, alt};
     }
     const {big, alt} = best, cmd = build(T, o.pl, o.X, o.Y, o.Z, o.m, big, alt);   // build terakhir juga mengisi CMDS
-    for (let i = 0; i <= 1440; i++) {const s = i / 4, t = o.n * s * D, P = run(cmd, s), q = PL[o.pl][2](P[0] - o.X - .5, P[1] - o.Y, P[2] - o.Z - .5); pts.push(q); err = Math.max(err, Math.hypot(q[0] - X(t), q[1] - Y(t)))}
-    const step = o.step || +(1.5 / Math.max(1, ...T.map(t => Math.abs(t[0])))).toFixed(2), tick = [];
+    for (let i = 0; i <= 1440; i++) {const s = i / 4, t = o.n * s * D, P = run(cmd, s), q = PL[o.pl][2](P[0] - o.X - .5, P[1] - o.Y, P[2] - o.Z - .5); if (H) q.push(P[1] - o.Y); pts.push(q); err = Math.max(err, Math.hypot(q[0] - X(t), q[1] - Y(t), H ? q[2] - H(t) : 0))}
+    const step = o.step || +(1.5 / Math.max(1, ...[...T, ...(lift ? lift(1) : [])].map(t => Math.abs(t[0])))).toFixed(2), tick = [];
+    LIFT = null;
     if (block) for (let s = 0; s < 360; s += Math.abs(step)) {const P = run(cmd, s); tick.push(PL[o.pl][2](P[0] - o.X - .5, P[1] - o.Y, P[2] - o.Z - .5))}
-    return {T, big, alt, cmd, pts, err, step, block, cells: block ? cellsOf(tick, o.pl) : []};
+    return {T, big, alt, lift: lift && lift.raw, cmd, pts, err, step, block, cells: block ? cellsOf(tick, o.pl) : []};
   }
   // vektor: [frekuensi, panjang, sudut awal], diurutkan dari yang terpanjang (frekuensi 0 paling awal)
-function vectors(o){
-  const x=parse(o.fx),y=parse(o.fy);let far=0;
-  for(let i=0;i<=1440;i++){const t=2*Math.PI*o.n*i/1440;far=Math.max(far,Math.hypot(x(t),y(t)))}
-  const k=o.sz/(o.far||far);
-  return terms(t=>[x(t)*k,y(t)*k],o.n,o.N,.01).map(([m,A,ph])=>[m,A,(ph+90)*D]).sort((a,b)=>(a[0]!==0)-(b[0]!==0)||b[1]-a[1]);
-}
-// format LaTeX Desmos (mode derajat): V_k = [vector(pangkal,ujung), ...]
-function desmos(V,n,copies){
-  const num=v=>String(+v.toFixed(3)),par=s=>`\\left(${s}\\right)`,out=[];
-  for(let k=0;k<copies;k++){
-    let x='',y='';const list=V.map(([m,A,al])=>{
-      let deg=(al/D+360*k/copies)%360;if(deg>180)deg-=360;if(deg<=-180)deg+=360;deg=+deg.toFixed(2);
-      const t=m===0?'':n===1?(m===1?'T':m===-1?'-T':m+'T'):`\\frac{${m}T}{${n}}`,arg=t?t+(deg?(deg>0?'+':'')+deg:''):String(deg);
-      const from=x?par(`${x},${y}`):par('0,0');
-      x+=(x?'+':'')+`${num(A)}\\cos${par(arg)}`;y+=(y?'+':'')+`${num(A)}\\sin${par(arg)}`;
-      return`\\operatorname{vector}${par(from+','+par(`${x},${y}`))}`;
-    });
-    out.push(`V_{${k+1}}=\\left[${list.join(',')}\\right]`);
-    // titik ujung: X(t), Y(t), lalu (X(t),Y(t))
-    const s=copies>1?`_{${k+1}}`:'',fn=v=>`${v}${s}${par('t')}`;
-    out.push(`${fn('X')}=${x.replace(/T/g,'t')}`,`${fn('Y')}=${y.replace(/T/g,'t')}`,par(`${fn('X')},${fn('Y')}`));
+  function vectors(o) {
+    const x = parse(o.fx), y = parse(o.fy); let far = 0;
+    for (let i = 0; i <= 1440; i++) {const t = 2 * Math.PI * o.n * i / 1440; far = Math.max(far, Math.hypot(x(t), y(t)))}
+    const k = o.sz / (o.far || far);
+    return terms(t => [x(t) * k, y(t) * k], o.n, o.N, .01).map(([m, A, ph]) => [m, A, (ph + 90) * D]).sort((a, b) => (a[0] !== 0) - (b[0] !== 0) || b[1] - a[1]);
   }
-  return out.join('\n');
-}
+  // format LaTeX Desmos (mode derajat): V_k = [vector(pangkal,ujung), ...]
+  function desmos(V, n, copies) {
+    const num = v => String(+v.toFixed(3)), par = s => `\\left(${s}\\right)`, out = [];
+    for (let k = 0; k < copies; k++) {
+      let x = '', y = ''; const list = V.map(([m, A, al]) => {
+        let deg = (al / D + 360 * k / copies) % 360; if (deg > 180) deg -= 360; if (deg <= -180) deg += 360; deg = +deg.toFixed(2);
+        const t = m === 0 ? '' : n === 1 ? (m === 1 ? 'T' : m === -1 ? '-T' : m + 'T') : `\\frac{${m}T}{${n}}`, arg = t ? t + (deg ? (deg > 0 ? '+' : '') + deg : '') : String(deg);
+        const from = x ? par(`${x},${y}`) : par('0,0');
+        x += (x ? '+' : '') + `${num(A)}\\cos${par(arg)}`; y += (y ? '+' : '') + `${num(A)}\\sin${par(arg)}`;
+        return `\\operatorname{vector}${par(from + ',' + par(`${x},${y}`))}`;
+      });
+      out.push(`V_{${k + 1}}=\\left[${list.join(',')}\\right]`);
+      // titik ujung: X(t), Y(t), lalu (X(t),Y(t))
+      const s = copies > 1 ? `_{${k + 1}}` : '', fn = v => `${v}${s}${par('t')}`;
+      out.push(`${fn('X')}=${x.replace(/T/g, 't')}`, `${fn('Y')}=${y.replace(/T/g, 't')}`, par(`${fn('X')},${fn('Y')}`));
+    }
+    return out.join('\n');
+  }
