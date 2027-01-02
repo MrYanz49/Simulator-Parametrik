@@ -10,15 +10,15 @@ const el = id => document.getElementById(id);
 
 const css = document.createElement('style');
 css.textContent = `#aipanel{display:none}
-body.ai aside{display:none!important}
-body.ai #aipanel{display:block;min-height:0;grid-column:1;grid-row:1}
+body. aside{display:none!important}
+body. #panel{display:block;min-height:0;grid-column:1;grid-row:1}
 body.ai section{grid-row:1;grid-column:2}
-body.ai main{grid-template-columns:380px minmax(0,1fr)!important}
+body.main{grid-template-columns:380px minmax(0,1fr)!important}
 @media(max-width:860px){
-body.ai main{grid-template-columns:minmax(0,1fr)!important;padding-bottom:48dvh}
-body.ai section{grid-column:1}
-body.ai header span{display:none}
-body.ai #c,body.ai #c3{max-width:min(100%,34dvh)}
+body.main{grid-template-columns:minmax(0,1fr)!important;padding-bottom:48dvh}
+body.section{grid-column:1}
+body.header span{display:none}
+body.#c,body.#c3{max-width:min(100%,34dvh)}
 body.ai #aipanel{position:fixed;left:0;right:0;bottom:0;height:48dvh;z-index:55;box-shadow:0 -8px 24px #0006}}`;
 document.head.append(css);
 
@@ -39,7 +39,7 @@ button{font:inherit;color:var(--ink);background:var(--btn);border:1px solid var(
 .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
 @keyframes wave{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-6px);opacity:1}}
 @media(prefers-reduced-motion:reduce){.dots i{animation:none}}
-</style><div class="box"><div class="top"><b>✨ AI</b><button id="clear"></button><button id="close"></button></div>
+</style><div class="box"><div class="top"><b>✨AI</b><button id="clear"></button><button id="close"></button></div>
 <div class="log"></div><div class="bot"><button id="clip">📎</button><input id="img" type="file" accept="image/*" hidden><textarea rows="2" maxlength="600"></textarea><button id="send"></button></div></div>`;
 const log = root.querySelector('.log'), input = root.querySelector('textarea'), btn = root.getElementById('send');
 
@@ -175,7 +175,7 @@ async function send() {
 }
 
 const open = document.createElement('button');
-open.type = 'button'; open.id = 'aibtn'; open.textContent = '✨ AI';
+open.type = 'button'; open.id = 'aibtn'; open.textContent = '✨AI';
 document.querySelector('header').append(open);
 const toggle = on => {document.body.classList.toggle('ai', on); if (on) render()};
 open.onclick = () => toggle(!document.body.classList.contains('ai'));
