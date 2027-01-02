@@ -34,6 +34,11 @@ root.innerHTML = `<style>
 .u{align-self:flex-end;background:var(--ac);color:var(--acx)}
 textarea{flex:1;resize:none;font:16px system-ui;color:var(--ink);background:var(--code);border:1px solid var(--ln);border-radius:8px;padding:8px}
 button{font:inherit;color:var(--ink);background:var(--btn);border:1px solid var(--ln);border-radius:8px;padding:7px 12px;cursor:pointer}
+.dots{display:inline-flex;gap:4px;padding:5px 2px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:wave 1s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes wave{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-6px);opacity:1}}
+@media(prefers-reduced-motion:reduce){.dots i{animation:none}}
 </style><div class="box"><div class="top"><b>✨ AI</b><button id="clear"></button><button id="close"></button></div>
 <div class="log"></div><div class="bot"><button id="clip">📎</button><input id="img" type="file" accept="image/*" hidden><textarea rows="2" maxlength="600"></textarea><button id="send"></button></div></div>`;
 const log = root.querySelector('.log'), input = root.querySelector('textarea'), btn = root.getElementById('send');
@@ -44,6 +49,19 @@ const save = () => {try {localStorage.setItem('cct-chat', JSON.stringify(chat.sl
 function bubble(text, me) {
   const d = document.createElement('div'); d.className = me ? 'm u' : 'm'; d.textContent = text;
   log.append(d); log.scrollTop = log.scrollHeight; return d;
+}
+// efek ketikan: huruf muncul bertahap, selesai paling lama sekitar 2 detik
+function type(d, text) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {d.textContent = text; return}
+  const huruf = Array.from(text), step = Math.max(1, Math.ceil(huruf.length / 90));
+  let i = 0;
+  d.textContent = '';
+  const timer = setInterval(() => {
+    const bawah = log.scrollHeight - log.scrollTop - log.clientHeight < 40; // jangan tarik kalau sedang baca ke atas
+    i += step; d.textContent = huruf.slice(0, i).join('');
+    if (bawah) log.scrollTop = log.scrollHeight;
+    if (i >= huruf.length || !d.isConnected) clearInterval(timer);
+  }, 22);
 }
 function render() {
   log.textContent = '';
@@ -134,7 +152,9 @@ async function send() {
   if (!text || btn.disabled) return;
   input.value = ''; btn.disabled = true;
   chat.push({role: 'user', content: text}); bubble(text, true);
-  const wait = bubble(T('wait'));
+  const wait = bubble('');
+  wait.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>';
+  wait.setAttribute('aria-label', T('wait'));
   try {
     let a = await ask(chat.slice(-12)), note = '';
     if (a.set || a.draw || a.obj) {
@@ -145,7 +165,7 @@ async function send() {
         catch (e) {note = '\n' + T('bad') + e.message}
       }
     }
-    wait.textContent = a.reply + note;
+    wait.removeAttribute('aria-label'); type(wait, a.reply + note);
     chat.push({role: 'assistant', content: a.reply}); save();
   } catch (e) {
     chat.pop(); input.value = text;
