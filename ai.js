@@ -39,7 +39,7 @@ button{font:inherit;color:var(--ink);background:var(--btn);border:1px solid var(
 .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
 @keyframes wave{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-6px);opacity:1}}
 @media(prefers-reduced-motion:reduce){.dots i{animation:none}}
-</style><div class="box"><div class="top"><b>✨AI</b><button id="clear"></button><button id="close"></button></div>
+</style><div class="box"><div class="top"><b>✨ AI</b><button id="clear"></button><button id="close"></button></div>
 <div class="log"></div><div class="bot"><button id="clip">📎</button><input id="img" type="file" accept="image/*" hidden><textarea rows="2" maxlength="600"></textarea><button id="send"></button></div></div>`;
 const log = root.querySelector('.log'), input = root.querySelector('textarea'), btn = root.getElementById('send');
 
