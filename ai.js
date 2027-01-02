@@ -2,8 +2,8 @@
 (() => {
 const URL_WORKER = 'https://fourier-series.mryanz.workers.dev/';
 const TEKS = {
-  en: {hi: 'Ask me for a shape, e.g. "a 6-petal flower", then ask me to change it.', ph: 'Type a message…', send: 'Send', clear: 'Clear chat', close: 'Close', wait: 'Thinking…', drawn: '✓ Applied, you can edit it manually', bad: 'The AI settings could not be used: ', rate: 'Too many requests. Wait a minute.', fail: 'AI is unavailable right now. Try again later.'},
-  id: {hi: 'Minta bentuk apa saja, mis. "bunga 6 kelopak", lalu minta aku mengubahnya.', ph: 'Tulis pesan…', send: 'Kirim', clear: 'Hapus chat', close: 'Tutup', wait: 'Berpikir…', drawn: '✓ Diterapkan, bisa kamu edit manual', bad: 'Pengaturan dari AI tidak bisa dipakai: ', rate: 'Terlalu sering. Tunggu semenit.', fail: 'AI sedang tidak bisa dipakai. Coba lagi nanti.'},
+  en: {hi: 'Ask me for a shape, e.g. "a 6-petal flower", then ask me to change it.', ph: 'Type a message…', send: 'Send', clear: 'Clear chat', close: 'Close', wait: 'Thinking…', drawn: '✓ Applied, you can edit it manually', bad: 'The AI settings could not be used: ', rate: 'Too many requests. Wait a minute.', pic: 'Image loaded with auto detection. Ask me to adjust the threshold or holes.', fail: 'AI is unavailable right now. Try again later.'},
+  id: {hi: 'Minta bentuk apa saja, mis. "bunga 6 kelopak", lalu minta aku mengubahnya.', ph: 'Tulis pesan…', send: 'Kirim', clear: 'Hapus chat', close: 'Tutup', wait: 'Berpikir…', drawn: '✓ Diterapkan, bisa kamu edit manual', bad: 'Pengaturan dari AI tidak bisa dipakai: ', rate: 'Terlalu sering. Tunggu semenit.', pic: 'Gambar dimuat dengan deteksi otomatis. Minta aku atur ambang atau lubangnya.', fail: 'AI sedang tidak bisa dipakai. Coba lagi nanti.'},
 };
 const T = k => TEKS[document.documentElement.lang === 'id' ? 'id' : 'en'][k];
 const el = id => document.getElementById(id);
@@ -35,7 +35,7 @@ root.innerHTML = `<style>
 textarea{flex:1;resize:none;font:16px system-ui;color:var(--ink);background:var(--code);border:1px solid var(--ln);border-radius:8px;padding:8px}
 button{font:inherit;color:var(--ink);background:var(--btn);border:1px solid var(--ln);border-radius:8px;padding:7px 12px;cursor:pointer}
 </style><div class="box"><div class="top"><b>✨ AI</b><button id="clear"></button><button id="close"></button></div>
-<div class="log"></div><div class="bot"><textarea rows="2" maxlength="600"></textarea><button id="send"></button></div></div>`;
+<div class="log"></div><div class="bot"><button id="clip">📎</button><input id="img" type="file" accept="image/*" hidden><textarea rows="2" maxlength="600"></textarea><button id="send"></button></div></div>`;
 const log = root.querySelector('.log'), input = root.querySelector('textarea'), btn = root.getElementById('send');
 
 let chat = [];
@@ -55,7 +55,7 @@ function render() {
 }
 
 // pengaturan yang boleh dibaca dan diubah AI (sama seperti isi kode simpanan)
-const KEYS = ['src', 'md', 'fx', 'fy', 'fz', 'n', 'N', 'sz', 'pl', 'rx', 'ry', 'rz', 'X', 'Y', 'Z', 'ox', 'oy', 'oz', 'cm', 'en', 'K', 'jp', 'sa', 'ss', 'sv', 'sp', 'sps', 'cp', 'm', 'pt', 'lim', 'vw'];
+const KEYS = ['src', 'md', 'fx', 'fy', 'fz', 'n', 'N', 'sz', 'pl', 'rx', 'ry', 'rz', 'X', 'Y', 'Z', 'ox', 'oy', 'oz', 'cm', 'en', 'K', 'jp', 'sa', 'ss', 'sv', 'sp', 'sps', 'cp', 'm', 'pt', 'lim', 'vw', 'im', 'th', 'minp', 'inv', 'holes'];
 const current = () => Object.fromEntries(KEYS.map(k => [k, el(k).type === 'checkbox' ? el(k).checked : el(k).value]));
 // periksa satu nilai; lempar error kalau tidak boleh dipakai
 function check(k, v) {
@@ -92,6 +92,38 @@ function apply(set) {
   else window.scrollTo(0, 0);
 }
 
+// AI menggambar: tiap goresan jadi satu bagian di kanvas (dimuat seperti kode simpanan)
+function drawCanvas(strokes) {
+  const ok = Array.isArray(strokes) && strokes.length && strokes.every(s => Array.isArray(s) && s.length > 1 && s.every(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])));
+  if (!ok) throw new Error('draw');
+  const clamp = v => Math.max(-10, Math.min(10, v));
+  const parts = strokes.slice(0, 12).map(s => [s.slice(0, 200).map(([x, y]) => [300 + clamp(x) * 18, 200 - clamp(y) * 18])]);
+  const d = snapshot();
+  Object.assign(d.set, {src: 'gambar', im: 'manual', md: 'satu', n: '1', N: '30', vw: '2d'});
+  Object.assign(d, {W: 600, H: 400, parts, strokes: parts[0], autos: [], auto: null, cur: 0, pcol: []});
+  restore(d);
+}
+// AI membuat model 3D dari teks .obj sederhana
+function makeModel(obj) {
+  const lines = String(obj).split('\n').map(l => l.trim()).filter(l => /^(v( -?\d+(\.\d+)?){3}|[lf]( \d+){2,})$/.test(l));
+  const n = lines.filter(l => l[0] === 'v').length;
+  const edges = lines.filter(l => l[0] !== 'v');
+  if (n < 2 || n > 300 || !edges.length || edges.some(l => l.split(' ').slice(1).some(i => +i < 1 || +i > n))) throw new Error('obj');
+  window.MODEL.set(lines.join('\n'));
+  el('src').value = 'model';
+  el('src').dispatchEvent(new Event('input')); el('src').dispatchEvent(new Event('change'));
+  draw();
+}
+// terapkan semua isi balasan; true kalau ada yang berubah
+function act(a) {
+  const set = {...a.set};
+  if (a.draw || a.obj) delete set.src;
+  if (a.draw) drawCanvas(a.draw);
+  if (a.obj) makeModel(a.obj);
+  if (Object.keys(set).length) apply(set);
+  return !!(a.draw || a.obj || Object.keys(set).length);
+}
+
 async function ask(messages) {
   const r = await fetch(URL_WORKER, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({messages, current: current()})});
   if (!r.ok) throw new Error(r.status === 429 ? T('rate') : T('fail'));
@@ -105,11 +137,11 @@ async function send() {
   const wait = bubble(T('wait'));
   try {
     let a = await ask(chat.slice(-12)), note = '';
-    if (a.set) {
-      try {apply(a.set); note = '\n' + T('drawn')}
+    if (a.set || a.draw || a.obj) {
+      try {act(a); note = '\n' + T('drawn')}
       catch (first) { // satu kali minta perbaikan
-        a = await ask([...chat.slice(-12), {role: 'user', content: `Your settings failed (${first.message}): ${JSON.stringify(a.set)}. Fix it.`}]);
-        try {if (a.set) {apply(a.set); note = '\n' + T('drawn')}}
+        a = await ask([...chat.slice(-12), {role: 'user', content: `Your settings failed (${first.message}): ${JSON.stringify({set: a.set, draw: a.draw, obj: a.obj}).slice(0, 1200)}. Fix it.`}]);
+        try {if (act(a)) note = '\n' + T('drawn')}
         catch (e) {note = '\n' + T('bad') + e.message}
       }
     }
@@ -131,6 +163,17 @@ el('side').addEventListener('click', () => toggle(false));
 root.getElementById('close').onclick = () => toggle(false);
 root.getElementById('clear').onclick = () => {chat = []; save(); render()};
 btn.onclick = send;
+// lampirkan gambar: masuk ke kanvas dengan deteksi otomatis
+const img = root.getElementById('img');
+root.getElementById('clip').onclick = () => img.click();
+img.onchange = () => {
+  const file = img.files[0]; if (!file) return;
+  for (const [id, v] of [['src', 'gambar'], ['im', 'auto']]) {el(id).value = v; el(id).dispatchEvent(new Event('input')); el(id).dispatchEvent(new Event('change'))}
+  // pakai kolom unggah milik simulator
+  const dt = new DataTransfer(); dt.items.add(file); el('file').files = dt.files;
+  el('file').dispatchEvent(new Event('input')); img.value = '';
+  bubble('📎 ' + file.name, true); bubble(T('pic'));
+};
 input.onkeydown = e => {if (e.key === 'Enter' && !e.shiftKey) {e.preventDefault(); send()}};
 new MutationObserver(render).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
 render();
