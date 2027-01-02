@@ -10,15 +10,15 @@ const el = id => document.getElementById(id);
 
 const css = document.createElement('style');
 css.textContent = `#aipanel{display:none}
-body. aside{display:none!important}
-body. #panel{display:block;min-height:0;grid-column:1;grid-row:1}
+body.ai aside{display:none!important}
+body.ai #aipanel{display:block;min-height:0;grid-column:1;grid-row:1}
 body.ai section{grid-row:1;grid-column:2}
-body.main{grid-template-columns:380px minmax(0,1fr)!important}
+body.ai main{grid-template-columns:380px minmax(0,1fr)!important}
 @media(max-width:860px){
-body.main{grid-template-columns:minmax(0,1fr)!important;padding-bottom:48dvh}
-body.section{grid-column:1}
-body.header span{display:none}
-body.#c,body.#c3{max-width:min(100%,34dvh)}
+body.ai main{grid-template-columns:minmax(0,1fr)!important;padding-bottom:48dvh}
+body.ai section{grid-column:1}
+body.ai header span{display:none}
+body.ai #c,body.ai #c3{max-width:min(100%,34dvh)}
 body.ai #aipanel{position:fixed;left:0;right:0;bottom:0;height:48dvh;z-index:55;box-shadow:0 -8px 24px #0006}}`;
 document.head.append(css);
 
