@@ -15,21 +15,25 @@ body.ai #aipanel{display:block;min-height:0;grid-column:1;grid-row:1}
 body.ai section{grid-row:1;grid-column:2}
 body.ai main{grid-template-columns:380px minmax(0,1fr)!important}
 @media(max-width:860px){
-body.ai main{grid-template-columns:minmax(0,1fr)!important;padding-bottom:48dvh}
-body.ai section{grid-column:1}
-body.ai header span{display:none}
-body.ai #c,body.ai #c3{max-width:min(100%,34dvh)}
-body.ai #aipanel{position:fixed;left:0;right:0;bottom:0;height:48dvh;z-index:55;box-shadow:0 -8px 24px #0006}}`;
+html:has(body.ai){overflow:hidden;overscroll-behavior:none}
+body.ai{position:fixed;top:var(--vvt,0px);left:0;right:0;height:var(--vvh,100dvh);display:flex;flex-direction:column;overflow:hidden}
+body.ai header{position:static;flex:none;padding:6px 12px}
+body.ai header span,body.ai header h1{display:none}
+body.ai main{flex:1;min-height:0;display:flex;flex-direction:column;padding:0}
+body.ai section{order:1;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+body.ai #aipanel{order:2;flex:0 0 55%;min-height:0;box-shadow:0 -6px 18px #0004}
+body.ai #c,body.ai #c3{max-width:min(100%,32dvh)}}`;
 document.head.append(css);
 
 const panel = document.createElement('div'); panel.id = 'aipanel';
 document.querySelector('main').prepend(panel);
 const root = panel.attachShadow({mode: 'open'}); // shadow DOM: lang.js tidak menerjemahkan isi chat
 root.innerHTML = `<style>
+.top,.bot{flex:none;touch-action:none}
 .box{display:flex;flex-direction:column;height:100%;background:var(--pn);border-right:1px solid var(--ln);box-sizing:border-box}
 .top,.bot{display:flex;gap:8px;padding:10px;align-items:center}
 .top b{flex:1}
-.log{flex:1;overflow-y:auto;padding:0 10px;display:flex;flex-direction:column;gap:8px}
+.log{flex:1;min-height:0;overscroll-behavior:contain;overflow-y:auto;padding:0 10px;display:flex;flex-direction:column;gap:8px}
 .m{padding:8px 11px;border-radius:12px;background:var(--code);white-space:pre-wrap;overflow-wrap:anywhere;max-width:88%;align-self:flex-start}
 .u{align-self:flex-end;background:var(--ac);color:var(--acx)}
 textarea{flex:1;resize:none;font:16px system-ui;color:var(--ink);background:var(--code);border:1px solid var(--ln);border-radius:8px;padding:8px}
@@ -41,6 +45,15 @@ button{font:inherit;color:var(--ink);background:var(--btn);border:1px solid var(
 @media(prefers-reduced-motion:reduce){.dots i{animation:none}}
 </style><div class="box"><div class="top"><b>✨ AI</b><button id="clear"></button><button id="close"></button></div>
 <div class="log"></div><div class="bot"><button id="clip">📎</button><input id="img" type="file" accept="image/*" hidden><textarea rows="2" maxlength="600"></textarea><button id="send"></button></div></div>`;
+// tinggi layar yang benar-benar terlihat (mengecil saat keyboard muncul)
+const vv = window.visualViewport;
+if (vv) {
+  const ukur = () => {
+    document.documentElement.style.setProperty('--vvh', vv.height + 'px');
+    document.documentElement.style.setProperty('--vvt', vv.offsetTop + 'px');
+  };
+  vv.addEventListener('resize', ukur); vv.addEventListener('scroll', ukur); ukur();
+}
 const log = root.querySelector('.log'), input = root.querySelector('textarea'), btn = root.getElementById('send');
 
 let chat = [];
@@ -106,7 +119,7 @@ function apply(set) {
   const three = el('vw').value === '3d';
   draw();
   // di HP: geser supaya pratinjau berada tepat di bawah judul
-  if (innerWidth <= 860) setTimeout(() => {const c = el(three ? 'c3' : 'c'); scrollBy(0, c.getBoundingClientRect().top - document.querySelector('header').offsetHeight - 8)}, 300);
+  if (innerWidth <= 860) setTimeout(() => {const c = el(three ? 'c3' : 'c'), sec = document.querySelector('section'); sec.scrollTop += c.getBoundingClientRect().top - sec.getBoundingClientRect().top - 8}, 300);
   else window.scrollTo(0, 0);
 }
 
@@ -177,7 +190,7 @@ async function send() {
 const open = document.createElement('button');
 open.type = 'button'; open.id = 'aibtn'; open.textContent = '✨ AI';
 document.querySelector('header').append(open);
-const toggle = on => {document.body.classList.toggle('ai', on); if (on) render()};
+const toggle = on => {if (on) window.scrollTo(0, 0); document.body.classList.toggle('ai', on); if (on) render()};
 open.onclick = () => toggle(!document.body.classList.contains('ai'));
 el('side').addEventListener('click', () => toggle(false));
 root.getElementById('close').onclick = () => toggle(false);
