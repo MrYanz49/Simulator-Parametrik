@@ -175,7 +175,7 @@ async function send() {
 }
 
 const open = document.createElement('button');
-open.type = 'button'; open.id = 'aibtn'; open.textContent = '✨AI';
+open.type = 'button'; open.id = 'aibtn'; open.textContent = '✨ AI';
 document.querySelector('header').append(open);
 const toggle = on => {document.body.classList.toggle('ai', on); if (on) render()};
 open.onclick = () => toggle(!document.body.classList.contains('ai'));
